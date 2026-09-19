@@ -38,7 +38,7 @@
 
    key 写到安装后的 `social-account-doctor/.env`（脚本从 `.env.example` 自动创建）。
 
-   **平台数据源优先级（越高越像真人、越安全）**：① agent 自带 computer use / 浏览器工具直接访问平台页面（首选，零配置）→ ② opencli → ③ TikHub API（付费、稳定、结构化 JSON，五平台全支持含视频号；要用时配 `TIKHUB_API_KEY`）→ ④ mc 扫码登录（**最后手段**：上游 MediaCrawler 反爬加剧、账号风控风险最高，仅当 ①-③ 都不可用时让 agent 跑 `mc --setup`，详见 `mediacrawler/README.md`）。宿主没有浏览器能力时 agent 会和用户确认用哪档。
+   **平台数据源优先级（越高越像真人、越安全）**：① agent 自带 computer use / 浏览器工具直接访问平台页面（首选，零配置）→ ② opencli → ③ TikHub API（付费、稳定、结构化 JSON，五平台全支持含视频号；要用时配 `TIKHUB_API_KEY`）。宿主没有浏览器能力时 agent 会和用户确认用哪档；都不便时可以直接给 agent 链接 / 截图等材料。
 
 4. **确认系统依赖**:
    - Python 3.10+
@@ -49,7 +49,7 @@
 ## 装完怎么验证
 
 让用户说一句「帮我扫一下 [小红书账号链接] 的同赛道」：
-- 如果 Claude 先**问一句用 TikHub 还是扫码登录（mc）**，然后按选择路由到 `find` 命令抓数据，就装好了；
+- 如果 Claude 先**问一句用不用 TikHub**，然后按选择路由到 `find` 命令抓数据，就装好了；
 - 只配了一种数据源时 Claude 会直接用可用的那种并告知，同样算装好。
 
 ## 如果用户已经装过
@@ -62,20 +62,13 @@
 
 | 下载内容 | 自动择优策略 |
 |---|---|
-| pip 依赖（`install_as_skill.sh` 和 `mc --setup`） | 官方 PyPI / 清华 / 阿里镜像探测选最快 |
-| MediaCrawler 克隆 | github 直连（重试 2 次）→ gh 代理镜像回退 |
-| Playwright Chromium（约 200MB） | 官方 CDN vs npmmirror 镜像，镜像明显更快才启用 |
+| pip 依赖（`install_as_skill.sh`） | 官方 PyPI / 清华 / 阿里镜像探测选最快 |
 
-用户环境变量永远优先于自动探测；有代理时 `export HTTPS_PROXY=...` 对 git/pip/playwright 全部生效。遇到特殊网络想强制指定时：
+用户环境变量永远优先于自动探测；有代理时 `export HTTPS_PROXY=...` 对 git/pip 全部生效。遇到特殊网络想强制指定时：
 
 ```bash
 PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple   # 强制 pip 源
-PLAYWRIGHT_DOWNLOAD_HOST=https://registry.npmmirror.com/-/binary/playwright  # 强制 Chromium 源
-MC_GIT_URL=https://gh-proxy.com/https://github.com/NanmiCoder/MediaCrawler.git  # 强制克隆地址
-mc --setup --no-mirror                                    # 或整体禁用镜像，全部直连官方源
 ```
-
-`mc --setup` 的依赖装的是裁剪版 `mediacrawler/requirements-lean.txt`（砍掉 webui/测试/迁移类包），自检不过会自动回退上游全量 requirements，无需干预。
 
 ## 不要做的事
 

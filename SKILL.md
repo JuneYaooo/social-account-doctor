@@ -15,7 +15,7 @@ description: 小红书 / 抖音 / 快手 / 视频号 自媒体「(compose 素材
 这些规则适用于 find / crack / adapt / diagnostic。违反时不要硬写报告；在对话里明说缺哪一步、为什么缺、用户可以怎么补。
 
 **H1 — find 必须有真对标搜索**
-- `find` 模式至少跑过 1 次平台搜索，并拿到真实账号或作品候选：小红书 `xiaohongshu_app_v2_search_notes` / 抖音账号搜索或视频搜索 / 快手 `kuaishou_app_search_video_v2` / 视频号 `wechat_channels_v2_fetch_search_channel_videos` / B 站 `bilibili_web_fetch_general_search`；或 TikHub key 不可用时改跑 `mc search`（登录自己账号的 MediaCrawler 路径，见 §7.5）。
+- `find` 模式至少跑过 1 次平台搜索，并拿到真实账号或作品候选：小红书 `xiaohongshu_app_v2_search_notes` / 抖音账号搜索或视频搜索 / 快手 `kuaishou_app_search_video_v2` / 视频号 `wechat_channels_v2_fetch_search_channel_videos` / B 站 `bilibili_web_fetch_general_search`。
 - 只拿了我的账号信息或作品列表就写“对标结论” = 违规。没有对标搜索，就只能标成“仅基于我方数据的初步判断”。
 
 **H2 — 视觉判断必须先跑多模态**
@@ -499,7 +499,6 @@ CTA（命中互动钩子模板）：
   assets/                                      # 副产品，跨任务累积
     hooks-xhs.md / hooks-douyin.md / hooks-kuaishou.md
   cache/                                       # 平台数据缓存（24h 复用；可随时清空，会再生）
-    mc-data/{平台}/json/                       # mc 抓取原始 JSON（默认自动落这里）
     tikhub/*.json                              # TikHub 响应缓存（默认开启，--no-cache / TIKHUB_CACHE=0 关）
   media/                                       # 下载的平台媒体
     {平台}-{作品ID}.{mp4|webp|jpg}             # 例：douyin-7428xxxx.mp4、xhs-661fxxxx-0.webp
@@ -507,7 +506,7 @@ CTA（命中互动钩子模板）：
 
 **media 落盘规则**：下载视频/封面时按 `{平台}-{作品ID}.{ext}` 命名写进 `./output/media/`；文件已存在就直接复用，**不要重复下载**。多图笔记用 `-0/-1/-2` 后缀。分析中间产物（视频切片/关键帧/音频）继续走系统临时目录用完即删，不进 `./output/`。
 
-旧版位置（`./reports/`、`./assets/`、`vendor/mc-data`）的存量不自动迁移；用户问到时提示可手动挪进 `./output/` 对应子目录。
+旧版位置（`./reports/`、`./assets/`、`vendor/mc-data`，mc 数据源已移除）的存量不自动迁移；用户问到时提示可手动挪进 `./output/` 对应子目录。
 
 **只跑了 1 个命令、半成品、接口失败 → 不写盘**，只在对话里说。
 
@@ -580,38 +579,6 @@ python3 ~/.claude/skills/social-account-doctor/scripts/render_report_pdf.py \
 | **crack 拿评论** | `xiaohongshu_app_v2_get_note_comments` | `douyin_app_v3_fetch_video_comments` | `kuaishou_web_fetch_one_video_comment` | `bilibili_web_fetch_video_comments` + `_comment_reply` |
 | **B 站独家：弹幕** | — | — | — | `bilibili_web_fetch_video_danmaku`（4 类信号见 platforms/bilibili.md §3） |
 | **解析分享链接** | `xiaohongshu_web_v3_fetch_note_detail`（支持分享文本时直接传） | `douyin_app_v3_fetch_one_video_by_share_url` | `kuaishou_web_fetch_one_video_by_url` | `bilibili_web_bv_to_aid`（bv ↔ aid 转换） |
-
-### mc CLI — 最后手段的数据源（MediaCrawler 适配层，上游反爬加剧）
-
-> ⚠️ **定位：五选一里的最后一档**。上游 MediaCrawler 近期被平台反爬重点盯防（用户报告出现验证码、限流甚至账号风控），只在 agent 自带 computer use / 浏览器工具、opencli、TikHub 都不可用时才用；用前必须过一遍下方频率铁律。
-> 位置 `mediacrawler/bin/mc`，文档 `mediacrawler/README.md`。原理：本机 Playwright 真实浏览器 + 用户自己平台的登录态，**不需要 TIKHUB_API_KEY**。首次用 `mc --setup` 安装（克隆 MediaCrawler 到 `vendor/` + 独立 venv + chromium，需 Python ≥ 3.10 + git）。何时走这条路径见 §10「数据源确认」。
-
-| 任务 | 命令 | 说明 |
-|---|---|---|
-| **find Step 3 关键词搜** | `mc search --platform xiaohongshu --keywords "词1,词2"` | 多词逗号分隔一次跑完；`--max-notes` 是每词上限（小红书强制 ≥20） |
-| **crack 作品详情** | `mc detail --platform douyin --ids "作品URL"` | 支持分享短链 / 纯 ID；`--ids` 逗号分隔批量 |
-| **账号诊断作品列表** | `mc creator --platform xhs --ids "主页URL"` | 抓该创作者全部作品 + 评论 |
-| **评论** | detail/creator 默认抓；**search 默认不抓**（find 只用互动计数，评论计数详情自带） | 每条上限 `--max-comments 10`；search 要评论需显式 `--comments`，慎用 |
-| **状态检查** | `mc --status` | 已装？已 patch？哪些平台已登录 |
-
-平台：`xiaohongshu/xhs`、`douyin/dy`、`kuaishou/ks`、`bilibili/bili`。**视频号不支持**（继续走 TikHub wechat_* 或本地视频）。**抖音需要本机 Node.js ≥ 16**（`mc --status` 会报 node_found）。
-
-**频率控制铁律（保护用户账号，必须遵守）**——用户登录的是自己的账号，抓太密会触发平台风控甚至封号：
-- **能合并就合并**：多个搜索词合成一次 `--keywords "词1,词2"`；多条作品合成一次 `--ids "url1,url2"`（≤5 条）。禁止一个词一次调用连环跑
-- **单次上限（mc 硬性拒绝，不是建议）**：search ≤ 3 个关键词、detail ≤ 5 条、creator ≤ 2 个账号——超了 mc 直接报错，**不要拆多次跑绕**（冷却会拦），要更多数据分天抓或改走 TikHub
-- **全机单实例**：任何时刻只允许一个抓取进程，**跨平台并行也算并行**，mc 的全局锁会直接拒绝（并行会抢浏览器登录 profile）；并发固定 1，请求间隔已打随机抖动补丁（3-6s，固定间隔是典型机器特征，`mc --status` 的 `pacing_patched` 可查）
-- **只走 mc CLI**：禁止直接跑 `vendor/MediaCrawler/main.py` 或 `vendor/mc-venv/bin/python`——那会绕过冷却、失败退避、单实例锁、体量上限和数据脱敏的全部保护
-- **同平台冷却**：mc 内置同平台 30 分钟冷却；**抓取失败也自动退避 10 分钟**——连续失败通常是登录失效或风控信号（先 `mc --status` 查登录态），不要拿 `--force` 硬闯；agent 侧遵守同平台两次抓取间隔 ≥ 30 分钟，`--force` 只在用户明确要求时用
-- **每日预算**：同账号同平台每天 ≤ 4-6 次 run（风控看的是长期总量，不是单次频率）；当天额度用完就改走 TikHub 或改天再跑
-- **先复用再抓**：`./output/cache/mc-data/{平台}/json/` 里 24 小时内已抓过的同关键词/同账号数据先复用（直接读 `*_contents_*.json`，或 `python3 mediacrawler/lib/mc_client.py` 里的 `parse_results` 重新归一化），不重复抓
-- **风控信号立即停手**：出现验证码、登录失效、连续空结果、`stale_data`（本次没产出新数据）→ 停止重试，告知用户过段时间再试或改走 TikHub 路径
-- 任务结束提醒用户：数据来自本人账号登录抓取，请控制频率
-
-**输出归一化**：stdout JSON 的 `items[]` 带 `id/url/title/desc/publish_time/liked_count/collected_count/comment_count/share_count/image_urls/video_url/cover_url/tags/comments`，封面/视频 URL 直接喂 `analyze_image.py` / `analyze_video.py`，字段语义对齐 TikHub 路径，下游 find/crack/adapt 不用改。
-
-**已知边界**（上游防骚扰设计，勿当 bug 报）：输出无真实用户 ID / 主页链接 / 粉丝数 / 简介（`nickname` 已脱敏）；除快手外无播放量。find Step 5 体量过滤改用互动量 + 更新频率近似；需要精确粉丝数时换 TikHub。
-
-**合规**：上游 NON-COMMERCIAL LEARNING LICENSE，仅供学习研究；单次几十条的量级，不要加大并发批量采集。
 
 ### 视频号（独立路径 — 没分享链接）
 
@@ -785,8 +752,8 @@ tikhub kuaishou kuaishou_app_search_video_v2 --keyword Cursor --page 1
 10. **环境自检 + 缺失透明**（最重要的一条 — 防"伪装完成"）：
 
    **开干前必做**：列出本次任务依赖的工具，逐个 ping。
-   - `find` 依赖：数据源（`tikhub --health`，或免 key 的 `mc --status`）+ analyze_image.py + analyze_video.py
-   - `crack` 依赖：数据源（tikhub CLI 作品详情，或 `mc detail`）+ multimodal 脚本
+   - `find` 依赖：数据源（`tikhub --health`，或宿主浏览器能力）+ analyze_image.py + analyze_video.py
+   - `crack` 依赖：数据源（tikhub CLI 作品详情，或宿主浏览器能力 / 用户提供材料）+ multimodal 脚本
    - `adapt` 依赖：纯 LLM（无外部依赖）
    - L2 完整诊断依赖：数据源（搜对标 + 账号作品）+ multimodal
 
@@ -798,17 +765,14 @@ tikhub kuaishou kuaishou_app_search_video_v2 --keyword Cursor --page 1
      ② agent 自带浏览器工具（browser use / MCP 浏览器等宿主内置能力）
      ③ opencli
      ④ TikHub API —— 付费但稳定，结构化 JSON，五平台全支持（含视频号）
-     ⑤ mc 扫码登录（MediaCrawler）—— 最后手段：上游被反爬重点盯防，账号风控
-        风险最高；只有 ①-④ 都不可用时才用（见 mediacrawler 章节的频率铁律）
      ```
    - **自检优先，不打扰用户**：①② 是宿主自带能力，agent 自己就知道有没有——有就直接用并告知用户一句"我用自带浏览器去看平台页面"；用 ①② 抓到的页面数据（标题/互动数/作者/封面截图）直接进 find/crack 流程，字段不够时结合页面目测补齐
-   - 宿主没有 ①②（或平台页面结构读不出来）→ **这时才问用户**，在 ③④⑤ 和手动给材料里选：
+   - 宿主没有 ①②（或平台页面结构读不出来）→ **这时才问用户**，在 ③④ 和手动给材料里选：
      ```
      我这边的浏览器能力抓不到平台数据，几个选择：
      ③ opencli（如果装了）
      ④ TikHub API（付费，稳定，五平台全支持含视频号；已有 key 的话我直接用）
-     ⑤ mc 扫码登录（免费但最后手段：用你自己的账号，上游反爬加剧有风控风险）
-     ⑥ 你直接给我 N 个对标链接 / 截图，我跳过搜索从 crack 开始
+     ⑤ 你直接给我 N 个对标链接 / 截图，我跳过搜索从 crack 开始
      （也可以直接说"以后都用 X"，我记住不再问）
      ```
    - 涉及花钱（TikHub 按调用计费）必须先征得用户同意再用
@@ -819,16 +783,14 @@ tikhub kuaishou kuaishou_app_search_video_v2 --keyword Cursor --page 1
 
    ```
    ⚠️ 本次需要平台数据，当前路径不可用（说明具体原因：
-      宿主无浏览器能力 / 页面读不出 / opencli 未装 / tikhub --health 不通 /
-      mc 登录失效等）
+      宿主无浏览器能力 / 页面读不出 / opencli 未装 / tikhub --health 不通等）
 
    按优先级还能选：
    ① 换用 agent 自带 computer use / 浏览器工具直接访问平台页面（如果刚才没用）
    ② opencli（未装时给出安装提示）
    ③ TikHub：配 TIKHUB_API_KEY（详见仓库 `tikhub/README.md`）——付费，需视频号
       或批量结构化数据时最稳
-   ④ mc：`mc --setup` + 扫码登录（最后手段，上游反爬加剧，先读频率铁律）
-   ⑤ 你直接给我 N 个对标链接 / 截图 — 我跳过搜索阶段，从 crack 开始
+   ④ 你直接给我 N 个对标链接 / 截图 — 我跳过搜索阶段，从 crack 开始
    ```
 
    **禁止偷工**：
