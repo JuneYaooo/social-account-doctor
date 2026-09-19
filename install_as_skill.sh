@@ -217,10 +217,6 @@ main() {
     ln -sf "$SKILL_DIR/tikhub/bin/tikhub" "$HOME/.local/bin/tikhub"
     print_success "已软链 tikhub -> ~/.local/bin/tikhub"
 
-    chmod +x "$SKILL_DIR/mediacrawler/bin/mc" 2>/dev/null || true
-    ln -sf "$SKILL_DIR/mediacrawler/bin/mc" "$HOME/.local/bin/mc"
-    print_success "已软链 mc -> ~/.local/bin/mc（可选的登录式数据源，免 TikHub key）"
-
     if ! echo ":$PATH:" | grep -q ":$HOME/.local/bin:"; then
         print_warning "~/.local/bin 不在 PATH 中，请把下面一行加进 shell rc："
         print_info "  export PATH=\"\$HOME/.local/bin:\$PATH\""
@@ -239,8 +235,7 @@ main() {
     if ! grep -q "^TIKHUB_API_KEY=" "$SKILL_DIR/.env" 2>/dev/null || \
        grep -q "^TIKHUB_API_KEY=your-tikhub-key$" "$SKILL_DIR/.env" 2>/dev/null; then
         print_info "未配置 TIKHUB_API_KEY（可选：付费的 TikHub API，需要稳定结构化数据或视频号时用，申请: https://tikhub.io/ ）"
-        print_info "  平台数据源优先级：agent 自带 computer use / 浏览器（首选，零配置）> opencli > TikHub > mc（最后手段）"
-        print_info "  mc 是最后手段（上游反爬加剧）: mc --setup # 仅当其他数据源都不可用时"
+        print_info "  平台数据源优先级：agent 自带 computer use / 浏览器（首选，零配置）> opencli > TikHub；都不便时可直接给 agent 链接 / 截图"
     fi
 
     print_header "安装完成"
@@ -253,14 +248,12 @@ main() {
     print_info "     a. agent 自带 computer use / 浏览器工具（首选，零配置，直接访问平台页面）"
     print_info "     b. opencli"
     print_info "     c. TikHub（付费，稳定，五平台含视频号）:.env 填 TIKHUB_API_KEY"
-    print_info "     d. mc --setup（最后手段：上游反爬加剧，账号风控风险最高）"
     print_info "  3. 重启当前 agent 宿主让 skill 生效"
     print_info '  4. 直接对当前 agent 说："找对标 / 拆这条爆款 / 对着这条仿写"'
     echo ""
     print_info "冒烟测试（可选）："
     print_info "  tikhub --health"
     print_info "  tikhub list xiaohongshu search"
-    print_info "  mc --status      # 登录式数据源（需先 mc --setup）"
     echo ""
 }
 

@@ -80,7 +80,7 @@ P0(5 分钟内):把第 3 张设为封面 + 正文补关键信息 + 标题按"数
 https://raw.githubusercontent.com/JuneYaooo/social-account-doctor/main/docs/install.md
 ```
 
-> 💡 国内网络慢？安装器和 `mc --setup` 会自动在官方源和镜像源（PyPI 清华/阿里、Chromium npmmirror、GitHub gh 代理）里探测选最快的，通常无需任何配置；想强制指定或了解细节看 [docs/install.md](./docs/install.md) 的「慢网加速」。
+> 💡 国内网络慢？安装器会自动在官方源和镜像源（PyPI 清华/阿里、GitHub gh 代理）里探测选最快的，通常无需任何配置；想强制指定或了解细节看 [docs/install.md](./docs/install.md) 的「慢网加速」。
 
 ## ⚙ 配置
 
@@ -91,12 +91,11 @@ https://raw.githubusercontent.com/JuneYaooo/social-account-doctor/main/docs/inst
    - **① agent 自带 computer use / 浏览器工具（首选）** —— 装完 skill 直接让 agent 用宿主自带的浏览器能力访问平台页面，像真人一样浏览读数，无需任何配置
    - **② opencli**
    - **③ [tikhub.io](https://tikhub.io/) 的 API key** —— 付费但稳定，结构化 JSON，一个 key 通吃五平台（含视频号），适合批量场景
-   - **④ mc 扫码登录（最后手段）** —— 用自己的小红书 / 抖音 / 快手 / B 站账号登录抓取；上游 MediaCrawler 反爬加剧、账号风控风险最高，仅当以上都不可用时使用。详见 [mediacrawler/README.md](./mediacrawler/README.md)
 3. **一个语音转写 key**(可选) —— 只有当你要拆"真人口播"类视频时才需要(SenseVoice / Whisper 均可)
 
 > 🔒 脚本优先读当前进程环境变量，再读安装后的 Skill `.env`；仅为兼容旧安装回退读取 `~/.claude/.env`。
 
-> 💡 **数据源怎么选？** 优先级是 agent 自带 computer use / 浏览器（装完即可用，最像真人）> opencli > TikHub（付费稳定全平台）> mc（最后手段）。宿主没有浏览器能力时 Claude 会先问你，答一次就记住偏好；随时可以直接说「用 TikHub」「用我自己账号」切换。系统依赖:Python 3.10+,ffmpeg(`apt install ffmpeg` / `brew install ffmpeg`)。
+> 💡 **数据源怎么选？** 优先级是 agent 自带 computer use / 浏览器（装完即可用，最像真人）> opencli > TikHub（付费稳定全平台）。宿主没有浏览器能力时 Claude 会先问你，答一次就记住偏好；随时可以直接说「用 TikHub」切换。系统依赖:Python 3.10+,ffmpeg(`apt install ffmpeg` / `brew install ffmpeg`)。
 
 安装器支持 `--target claude|codex|cursor|openclaw`；完整命令见 `docs/install.md`。带货视频链接复用通用内容分析链路；链接解析或媒体下载失败时会要求上传本地文件，不会假装已看过视频。商品事实仍只来自用户上传材料。
 
@@ -105,7 +104,7 @@ https://raw.githubusercontent.com/JuneYaooo/social-account-doctor/main/docs/inst
 
 ## 🛠 在 Claude Code 里怎么用
 
-装完直接跟 Claude 说人话就行,见上面 [怎么用 —— 直接跟 Claude 说](#怎么用--直接跟-claude-说) 表格。Claude 会自己路由到 find / crack / adapt / compose 命令,跑完把报告路径告诉你。第一次涉及平台数据抓取时，Claude 会先和你确认用 TikHub 还是扫码登录（免费），之后记住你的偏好。
+装完直接跟 Claude 说人话就行,见上面 [怎么用 —— 直接跟 Claude 说](#怎么用--直接跟-claude-说) 表格。Claude 会自己路由到 find / crack / adapt / compose 命令,跑完把报告路径告诉你。第一次涉及平台数据抓取时，Claude 会先和你确认数据源（浏览器直读 / TikHub 等），之后记住你的偏好。
 
 **🧑‍💻 想自己写脚本调 CLI 而不走 agent?** 看 [SKILL.md](./SKILL.md) —— 命令闭环、输入路由、每个脚本的参数和文件布局都在那;`scripts/` 下的 `analyze_image.py` / `analyze_video.py` / `analyze_document.py` / `render_report_pdf.py` 也可以独立调。
 
@@ -115,7 +114,7 @@ https://raw.githubusercontent.com/JuneYaooo/social-account-doctor/main/docs/inst
 
 - `output/reports/` —— 本次的对标扫描 / 爆款拆解 / 仿写初稿,markdown 可直接看,按需可导出 PDF(思源字体 + A4 打印版)
 - `output/assets/` —— 钩子库、标题库,跨任务累积复用
-- `output/cache/` —— 平台数据缓存（mc 原始 JSON / TikHub 响应,24 小时复用——同一链接不重复花钱、不重复抓）
+- `output/cache/` —— 平台数据缓存（TikHub 响应,24 小时复用——同一链接不重复花钱、不重复抓）
 - `output/media/` —— 下载的视频和封面,按 `平台-作品ID` 命名,重复任务直接复用
 
 > 💡 `output/` 已内置 gitignore 建议（含账号与选题信息,别公开提交）;`cache/` 和 `media/` 是可再生的加速缓存,磁盘紧张时可随时清空。
