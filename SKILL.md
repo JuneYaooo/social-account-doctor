@@ -793,6 +793,12 @@ tikhub kuaishou kuaishou_app_search_video_v2 --keyword Cursor --page 1
    ④ 你直接给我 N 个对标链接 / 截图 — 我跳过搜索阶段，从 crack 开始
    ```
 
+   **宿主环境注意事项**（跨平台跑脚本时防低级失败）：
+   - Windows 宿主默认 shell 常是 PowerShell：不支持 `&&` / `||` 链接（用 `;` 或分开调用）、不支持 bash heredoc（`python - <<'PY'` 会报错，改为写临时 .py 文件再执行）、`curl -sL` 这类 unix 参数要用 `Invoke-WebRequest` 替代
+   - Windows 控制台默认 GBK 编码，脚本输出平台文本（含 emoji / © 等）会 `UnicodeEncodeError`：跑 python 前设 `$env:PYTHONIOENCODING="utf-8"`（或 `-X utf8`）
+   - 长命令（模型调用、媒体下载）预估超过宿主 bash 工具超时的，用后台方式启动 + 轮询日志，不要同步干等被超时杀掉
+   - 需要用户交互（在浏览器里点确认 / 登录等）的流程，先告知用户"马上会弹 X，请准备 Y"，再启动
+
    **禁止偷工**：
    - 跑了 1/3 不能说"诊断完成"
    - 跑完后必须明文标注：「本次只完成 Layer X，因为 Y 工具不可用 / Y 数据缺失」

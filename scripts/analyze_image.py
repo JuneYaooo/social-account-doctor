@@ -23,6 +23,13 @@ import io
 import json
 import os
 import sys
+
+# Windows 宿主控制台常是 GBK：直接 print 平台文本（emoji / © 等）会 UnicodeEncodeError，统一强制 UTF-8
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -151,6 +158,18 @@ def chat_completions_url(base_url: str) -> str:
     return f"{base}/v1/chat/completions"
 
 
+def _model_error_hint(model: str, detail: str) -> str:
+    """HTTP 4xx 且响应体像"模型不存在"时，给出指向 VIDEO_ANALYSIS_MODEL_NAME 的可行动提示。"""
+    lowered = (detail or "").lower()
+    if "model" in lowered and any(
+        sig in lowered
+        for sig in ("not found", "not supported", "does not exist", "invalid model", "unknown model", "no known")
+    ):
+        return (f"该端点不提供模型 {model}：检查 VIDEO_ANALYSIS_MODEL_NAME 是否为此网关实际挂载的模型名"
+                "（常见坑：填了官方模型名，代理站只挂了别的型号）")
+    return ""
+
+
 def _call_once(
     api_key: str,
     base_url: str,
@@ -198,11 +217,12 @@ def _call_once(
         _progress(f"done, finish_reason={finish_reason}, content_len={len(content)}")
         return {"ok": True, "content": content, "finish_reason": finish_reason}
     except requests.HTTPError as e:
-        return {
-            "ok": False,
-            "error": f"HTTP {e.response.status_code}",
-            "detail": e.response.text[:500],
-        }
+        detail = (e.response.text or "")[:500]
+        error = f"HTTP {e.response.status_code}"
+        hint = _model_error_hint(model, detail)
+        if hint:
+            error = f"{error} — {hint}"
+        return {"ok": False, "error": error, "detail": detail}
     except Exception as e:
         return {"ok": False, "error": str(e)}
 

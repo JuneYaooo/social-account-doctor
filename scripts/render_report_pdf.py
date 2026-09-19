@@ -47,6 +47,13 @@ import re
 import shutil
 import subprocess
 import sys
+
+# Windows 宿主控制台常是 GBK：直接 print 平台文本（emoji / © 等）会 UnicodeEncodeError，统一强制 UTF-8
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
 import tempfile
 from pathlib import Path
 

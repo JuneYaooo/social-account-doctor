@@ -41,6 +41,13 @@ import json
 import mimetypes
 import os
 import sys
+
+# Windows 宿主控制台常是 GBK：直接 print 平台文本（emoji / © 等）会 UnicodeEncodeError，统一强制 UTF-8
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
 from pathlib import Path
 
 try:
@@ -195,6 +202,18 @@ def call_gemini(image_b64: str, mime: str, api_key: str, base_url: str, model: s
         return data["choices"][0]["message"]["content"]
 
 
+def _model_error_hint(model: str, detail: str) -> str:
+    """HTTP 4xx 且响应体像"模型不存在"时，给出指向 VIDEO_ANALYSIS_MODEL_NAME 的可行动提示。"""
+    lowered = (detail or "").lower()
+    if "model" in lowered and any(
+        sig in lowered
+        for sig in ("not found", "not supported", "does not exist", "invalid model", "unknown model", "no known")
+    ):
+        return (f"该端点不提供模型 {model}：检查 VIDEO_ANALYSIS_MODEL_NAME 是否为此网关实际挂载的模型名"
+                "（常见坑：填了官方模型名，代理站只挂了别的型号）")
+    return ""
+
+
 def main():
     if len(sys.argv) != 2:
         print(json.dumps({"error": "usage: ocr_screenshot.py <截图路径>"}, ensure_ascii=False))
@@ -225,9 +244,15 @@ def main():
     try:
         raw = call_gemini(image_b64, mime, api_key, base_url, model)
     except requests.HTTPError as e:
+        detail = e.response.text[:500] if e.response is not None else None
+        error = f"API call failed: {e}"
+        if detail:
+            hint = _model_error_hint(model, detail)
+            if hint:
+                error = f"{error} — {hint}"
         print(json.dumps({
-            "error": f"API call failed: {e}",
-            "response_body": e.response.text[:500] if e.response is not None else None,
+            "error": error,
+            "response_body": detail,
         }, ensure_ascii=False))
         sys.exit(4)
     except Exception as e:
