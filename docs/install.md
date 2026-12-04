@@ -38,7 +38,7 @@
 
    key 写到安装后的 `social-account-doctor/.env`（脚本从 `.env.example` 自动创建）。
 
-   **平台数据源优先级（越高越像真人、越安全）**：① agent 自带 computer use / 浏览器工具直接访问平台页面（首选，零配置）→ ② opencli → ③ TikHub API（付费、稳定、结构化 JSON，五平台全支持含视频号；要用时配 `TIKHUB_API_KEY`）。宿主没有浏览器能力时 agent 会和用户确认用哪档；都不便时可以直接给 agent 链接 / 截图等材料。
+   **平台数据源优先级（越高越像真人、越安全）**：① agent 自带 computer use / 浏览器工具直接访问平台页面（首选，零配置）→ ② opencli → ③ TikHub API（付费、稳定、结构化 JSON，五平台全支持含视频号；要用时配 `TIKHUB_API_KEY`）。宿主没有浏览器能力时 agent 会和用户确认用哪档；搜抖音时还会问用抖音官方 CLI（douyin-open-cli，免费，需用户自己扫码授权，用到时 agent 按官方安装指南装）还是 TikHub；都不便时可以直接给 agent 链接 / 截图等材料。
 
 4. **确认系统依赖**:
    - Python 3.10+

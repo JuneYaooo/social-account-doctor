@@ -4,6 +4,8 @@
 > 给它一个账号链接，它告诉你：你的号在同赛道什么位置、top 在做什么你没做、这条为什么不爆、下一步该往哪改。顺手出一版可粘贴的仿写初稿。
 > 给它带货账号、平台视频链接或本地视频，它会结合相似对标诊断账号和内容；给商品详情/SKU/资质材料，还能生成可溯源的事实卡、口播脚本和分镜。
 
+> 📢 **2026-12-04 接入抖音官方 CLI**：用你自己的抖音扫码登录，就能直接拉自己号的作品和互动数据做账号诊断，搜同类对标视频、读文稿和评论也不用花钱。要用抖音数据时 Claude 会问你走官方 CLI 还是 TikHub。
+
 <p align="center">
   <img src="docs/images/demo-page-01.png" width="32%" alt="这条会爆吗 — TL;DR">
   <img src="docs/images/demo-page-04.png" width="32%" alt="六维拆解评分">
@@ -91,6 +93,7 @@ https://raw.githubusercontent.com/JuneYaooo/social-account-doctor/main/docs/inst
    - **① agent 自带 computer use / 浏览器工具（首选）** —— 装完 skill 直接让 agent 用宿主自带的浏览器能力访问平台页面，像真人一样浏览读数，无需任何配置
    - **② opencli**
    - **③ [tikhub.io](https://tikhub.io/) 的 API key** —— 付费但稳定，结构化 JSON，一个 key 通吃五平台（含视频号），适合批量场景
+   - **抖音搜索还可以用抖音官方 CLI（douyin-open-cli）** —— 免费，用你自己的抖音扫码授权，约 1 天要重扫。能拉自己号的作品和互动数做账号诊断，能搜视频、拿文稿和点赞数、读评论；拿不到播放量、视频文件和别人的作品列表。要用抖音数据时 Claude 会问你用它还是 TikHub
 3. **一个语音转写 key**(可选) —— 只有当你要拆"真人口播"类视频时才需要(SenseVoice / Whisper 均可)
 
 > 🔒 脚本优先读当前进程环境变量，再读安装后的 Skill `.env`；仅为兼容旧安装回退读取 `~/.claude/.env`。
