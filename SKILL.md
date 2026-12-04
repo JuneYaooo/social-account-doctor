@@ -365,7 +365,7 @@ commerce 模式跑完，落盘到：
 
 工具：
 - 小红书 `xiaohongshu_app_v2_search_notes`
-- 抖音优先 `douyin_billboard_fetch_hot_account_search_list --cursor 0` 找账号；再用 `douyin_search_fetch_challenge_search_v2` → `douyin_app_v3_fetch_hashtag_video_list` 反查作者；`douyin_search_fetch_video_search_v2` 只做补充且必须加超时
+- 抖音先按「数据源确认」里的抖音搜索规则问用户用官方 CLI 还是 TikHub；CLI 走 `douyin-open-cli search video`（见「抖音官方 CLI（douyin-open-cli）」小节）。TikHub 优先 `douyin_billboard_fetch_hot_account_search_list --cursor 0` 找账号；再用 `douyin_search_fetch_challenge_search_v2` → `douyin_app_v3_fetch_hashtag_video_list` 反查作者；`douyin_search_fetch_video_search_v2` 只做补充且必须加超时
 - 快手 `kuaishou_app_search_video_v2`
 - 视频号 `wechat_channels_v2_fetch_search_channel_videos`
 
@@ -716,6 +716,33 @@ tikhub douyin douyin_search_fetch_video_search_v2 \
 - 视频搜索挂了但账号搜索可用：L2 仍可完成
 - 用户给的是短链：先解析 `sec_uid` / `aweme_id`，再用主页信息提关键词
 
+#### 抖音官方 CLI（douyin-open-cli，实测 2026-12-04，v1.0.6）
+
+用户选了官方 CLI 时用这套。只调下面的读命令，**不加 `--yes`、不调 `video upload/publish`、`comment create/reply`、`avatar` 等写命令**。
+
+**安装和登录**：
+- `douyin-open-cli --version` 不通 → 按官方安装指南装：`https://lf-aihub.douyinpic.com/obj/developer/douyin-open-cli/douyin-open-cli-installation-guide.md`（macOS/Linux 下载 install.sh 后 `sh` 执行，Windows 用 install.ps1）。装完二进制在 `~/.local/bin/douyin-open-cli`，配套 skill 在 `~/.agents/skills/douyin-open-cli/`，命令参数以那份 skill 为准
+- `douyin-open-cli auth status` 看 `credential_status`；未登录或过期 → `auth login --begin`，把返回的 `qr_image_path` 图片直接展示给用户扫码（同时附官方使用说明链接），用户确认后 `auth login --complete`。扫码会授予全部默认权限，扫之前告诉用户，撤销在抖音「设置 → 授权管理」
+
+**命令和实际拿到的字段**：
+
+| 用途 | 命令 | 实测返回 |
+|---|---|---|
+| 关键词搜视频（find Step 3） | `douyin-open-cli search video --keyword <词> --count 10 --sort-type 1 --publish-time 180` | `data.data.video_list[]`：`item_id`、`title`、`nickname`、`cover`、`create_time`、`duration`（毫秒）、`statistics.digg_count`（**只有点赞**）、`high_quality_text`（文稿，10 条里 9 条有）、`link`。翻页用返回的 `cursor` + 首页 `search_id`。`sort-type`：0 综合 1 最多赞 2 最新；`publish-time`：0/1/7/180 天 |
+| 作品详情（任意公开作品） | `douyin-open-cli video get --video-id <aweme_id>` | `VideoInfo.<id>.ItemInfo.StatisticsInfo`：`DiggCountI64` / `CommentCountI64` / `ShareCountI64` / `CollectCount`；`BaseInfo.Desc`、`CreateTime`、`OpenUserId`；`VideoInfo.Cover.UrlList`（封面可直接喂 analyze_image.py）；`RelatedUserInfo` 里有作者 `Nickname` / `UniqueId` / `Signature`。**没有播放量、没有视频文件地址** |
+| 文稿 | `douyin-open-cli video text --video-id <aweme_id>` | `high_quality_text`（字幕 + 画面描述）。搜索结果里已有就不重复调；返回 `item_id not available` 时退回下载视频 + 转写 |
+| 评论 | `douyin-open-cli comment list --video-id <aweme_id> --page-size 50` | 结果在 `data.http_responses[0].body.data`：`total`、`comments[]`（`text`、`digg_count`、`create_time`、`user.nickname`）。**不按热度排序**，要 Top 评论得多翻几页自己按 `digg_count` 排 |
+| 自己账号的作品（诊断用户自己的号） | `douyin-open-cli video list --count 30` | `data.data.AwemeList[].ItemInfo`：`BaseInfo.ItemTitle` / `Desc` / `CreateTime`、`StatisticsInfo`（赞/评/转/藏）、封面。翻页：返回的 `Cursor` 作为下一次 `--max-time`，`HasMore` 判断是否继续。只能列扫码授权的那个号 |
+| 搜账号 | `douyin-open-cli search users --keyword <词> --count 5` | `result[]`：`nickname`、`uid`、`follower_count`、`following_count`、`signature`。`uid` 和作品上的 `OpenUserId` 是两套 ID，按昵称会撞名 |
+
+**CLI 做不到的**（缺了就明说，问用户要不要对这几条单独走 TikHub / 给本地文件）：
+- 视频文件和播放地址 → crack 要看画面时没法下载视频
+- 指定账号的作品列表（只能列自己的号：`video list`）、按主页链接或 `sec_uid` 查人
+- 播放量、完播率、涨粉
+- 热榜（用 `search video --publish-time 1 --sort-type 1` 近似）
+
+**输入是链接时**：`iesdouyin.com/share/video/<id>`、`douyin.com/video/<id>` 直接取数字 ID；`v.douyin.com` 短链先跟随跳转拿 Location，再从路径取 ID。
+
 ### 9.4 快手（待实测，同 9.3）
 
 🟡 **状态**：同 §9.3，未在本轮做接口稳定性实证。
@@ -775,6 +802,15 @@ tikhub kuaishou kuaishou_app_search_video_v2 --keyword Cursor --page 1
      ⑤ 你直接给我 N 个对标链接 / 截图，我跳过搜索从 crack 开始
      （也可以直接说"以后都用 X"，我记住不再问）
      ```
+   - **抖音数据单独问一次**：任务要搜抖音（find Step 3 关键词搜、找同类对标视频）或诊断用户自己的抖音号时，先和用户确认用哪个，答一次就记住：
+     ```
+     这次要搜抖音，两个选择：
+     A. 抖音官方 CLI（douyin-open-cli）：免费，要用你自己的抖音扫码授权（一次给全部默认权限，含发布/评论写权限，我只调读接口），授权约 1 天过期要重扫。
+        能拿到：视频搜索结果 + 文稿 + 点赞数、作品详情（赞/评/转/藏）、评论、用户搜索（粉丝数），以及你自己号的全部作品和互动数（可直接做自己账号的诊断）。
+        拿不到：播放量、视频文件、别人账号的作品列表。
+     B. TikHub：付费按次计费，字段全（含视频文件、账号作品列表），不用你的账号。
+     ```
+     用户选 A 时按「抖音官方 CLI（douyin-open-cli）」小节执行；诊断的是用户自己的抖音号时，账号作品直接用 `video list` 拉。CLI 拿不到的东西（视频文件、别人账号的作品列表）缺什么说什么，再问要不要对这几条单独用 TikHub 或让用户给本地文件
    - 涉及花钱（TikHub 按调用计费）必须先征得用户同意再用
    - 用户已表达过明确偏好（"没有 key"“别用我账号”“以后都用 X"）→ 不再重复问，直接走对应路径
    - 用户给了本地视频 / 截图 / 自己上传的材料时不需要任何数据源 → 不问
