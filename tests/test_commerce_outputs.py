@@ -28,12 +28,27 @@ def test_commerce_skill_keeps_video_links_and_comparative_diagnosis_separate_fro
     skill = (REPO_ROOT / "SKILL.md").read_text(encoding="utf-8")
     workflow = (REPO_ROOT / "references" / "commerce-workflow.md").read_text(encoding="utf-8")
 
-    assert "平台带货视频链接或本地视频" in workflow
-    assert "视频链接与商品链接必须分开处理" in skill
-    assert "3-5 条同类对标" in skill
-    assert "只要求客观拆解时可先完成单条 `crack`" in skill
-    assert "真实调用成功" in skill
+    assert "references/commerce-workflow.md" in skill
+    assert "视频链接与商品链接分开处理" in skill
     assert "不解析在线商品页" in skill
+
+    assert "平台带货视频链接或本地视频" in workflow
+    assert "3-5 条同品类、同载体、同人群的对标" in workflow
+    assert "可交付单条 `crack`" in workflow
+    assert "必须各做一次真实调用" in workflow
+    assert "不得伪造对标" in workflow
+
+
+def test_commerce_reads_comments_as_signals_without_inferring_sales():
+    workflow = (REPO_ROOT / "references" / "commerce-workflow.md").read_text(encoding="utf-8")
+    template = (REPO_ROOT / "references" / "commerce-analysis-template.md").read_text(
+        encoding="utf-8"
+    )
+
+    assert "## 5. 评论信号" in workflow
+    assert "未被回答的问题" in workflow
+    assert "评论信号" in template
+    assert "不把评论里的“下单了/拍了”换算成销量" in template
 
 
 def test_commerce_analysis_template_preserves_evidence_and_adds_operator_outputs():
