@@ -158,164 +158,17 @@ description: 小红书 / 抖音 / 快手 / 视频号 自媒体「(compose 素材
 
 ---
 
-## 1B. commerce 命令 SOP（账号诊断 + 对标内容分析）
+## 1B. commerce 命令（带货账号诊断 / 带货视频拆解 / 带货脚本）
 
-> **作用**：复用本 Skill 的核心 `diagnostic/find/crack/adapt` 链路，诊断带货账号，解析平台带货视频链接或本地视频。用户要求诊断、差距或改进时，必须结合 3-5 条同类对标；只要求客观拆解时可先完成单条 `crack`。商品详情截图、SKU、资质文件和用户确认事实用于商品一致性检查与脚本生成。
-> **不提供**：在线商品页解析、选品、趋势监控、GMV/佣金推断。视频链接与商品链接必须分开处理。
-
-### commerce 输入门禁
-
-检测到 commerce 请求后，按目标索要材料：
-
-| 目标 | 必选输入 | 可选输入 |
-|---|---|---|
-| 诊断带货账号 | 账号主页链接；平台 | 后台指标截图/JSON、用户认可的对标账号 |
-| 分析带货内容 | 平台视频链接或本地 `.mp4/.mov`；账号定位 | 商品详情/SKU/资质材料、后台指标、用户指定对标 |
-| 生成带货脚本 | 商品名称；至少一份详情/SKU/资质/品牌资料；账号定位；目标人群 | 本地参考视频、表达风格、目标指标 |
-
-- 平台视频链接：先复用通用 `crack` 的链接解析、详情和媒体下载链路；连续 3 次失败后，明确标记工具不可用并要求用户上传本地视频，不能假装看过画面。
-- 抖音/小红书/快手/B 站可以接收各自支持的作品链接；视频号客户端没有普通可复制作品 URL，按账号名/关键词搜索或用户上传本地文件处理。
-- `tikhub --health` 和工具出现在 `list` 中只证明客户端/目录正常，不证明业务接口能返回数据；必须以一次真实调用成功作为本次任务的能力门禁。
-- 只有商品链接：说明本 Skill 不解析在线商品页，请用户上传详情页、SKU、价格活动和资质截图。
-- 只有品类词并要求选品/趋势：说明不支持，不生成伪 Top10，也不推荐外部未安装能力。
-
-### commerce 子命令
+> **进入 commerce 前先读 `references/commerce-workflow.md`**，输入门禁、三个子命令的步骤和输出格式、ProductFactCard、评论信号、铁律都以那份为准；单条/账号报告的结构再读 `references/commerce-analysis-template.md`。
 
 | 用户说什么 | 路由 |
 |---|---|
 | "诊断这个带货账号" / "账号为什么不出单" | **commerce-diagnostic**：通用三层诊断 + 带货内容维度 + 同赛道账号对标 |
-| "分析这个带货视频链接或文件" / "检查这条素材" | **commerce-review**：链接解析/本地视频 → 多模态拆解 → 同类对标差距 + 风险 |
+| "分析这个带货视频链接或文件" / "检查这条素材" | **commerce-review**：详情/文稿/评论/视频 → 拆解 → 诊断型请求加 3-5 条同类对标 |
 | "根据这些商品资料写带货脚本" / "这个品怎么拍" | **commerce-adapt**：用户证据 → ProductFactCard → 文案 + 分镜 |
 
-### commerce-diagnostic：账号诊断叠加电商维度
-
-先读取 `references/commerce-analysis-template.md`。完整复用 `references/diagnostic-mode.md` 的三层诊断，不能另造一套脱离对标的电商评分：
-
-1. Layer 1：只用用户后台数据判断曝光、点击、完播、互动和商品点击漏斗；缺什么就标什么，不能估算。
-2. Layer 2：用 `find` 搜索并筛出 3-5 个同平台、同品类、同内容形态、体量可比的账号。
-3. Layer 3：抽样我方 top 3 + bottom 3、对标 top 3，全部跑多模态内容分析。
-4. 在通用六维差距上追加：商品露出、利益点顺序、证明动作、信任建立、CTA、商品一致性和合规风险。
-5. 从 top/bottom 与对标样本归纳内容赛道、账号相对赢家、重复钩子、重复证明方式、转化公式和复刻门槛；至少出现 2 次才叫账号公式。
-6. 输出 `继续保持 / 从对标补齐 / 不要照抄` 和下一轮单变量测试；没有有效对标时只能交付部分诊断。
-
-### commerce-review：视频链接/本地视频 + 对标审查
-
-先读取 `references/commerce-analysis-template.md`。如果输入是平台视频链接，按 §7 的通用 `crack` 工具表解析分享链接、获取详情和媒体地址，按 §5 的 media 规则下载到 `./output/media/{平台}-{作品ID}.{ext}`（已存在直接复用）；输入已经是本地文件时直接进入多模态。媒体拿不到时不得只读标题和互动数据冒充完整内容分析。
-
-1. 对目标视频运行 `scripts/analyze_video.py`，完成 4 维钩子与电商维度拆解。
-2. 从目标视频提取品类、目标人群、载体形态、情绪锚点、内容结构、利益点与证明方式。
-3. 用户只要求“拆解这条”时，可在目标视频完整多模态分析后交付单条 `crack`，并明确这是内容拆解、不是账号或效果诊断。
-4. 用户要求“为什么不爆/不出单、哪里有问题、和同行差在哪、怎么改”时，必须复用 `find` Step 2-5 搜索候选，经多模态过滤后保留 3-5 条同类对标；用户已指定对标时直接 `crack`，但仍要校验是否同类。
-5. 诊断型请求必须输出逐维横向比较和差距结论。对标搜索连续 3 次失败时标记为“部分（缺对标层）”，让用户补 3-5 条对标链接，不能输出伪对标。
-6. 单条报告必须包含：证据/完整度、结果概览、完整口播、节拍映射、流量点、转化点、用户决策链、品类镜头、复刻框架卡、风险修正。
-
-目标视频拆解格式：
-
-```
-钩子（4 维拆解）：
-├ 视觉钩：...
-├ 文字钩：...
-├ 口播钩：...
-├ 剧情钩：...
-└ 综合：视觉 ×0.X + 口播 ×0.X = ...
-
-电商 5 维（commerce 模式专属）：
-├ 商品露出：出现时间点 + 露出方式（手持/桌面/对比/使用过程/开箱）
-├ 利益点顺序：[痛点] → [产品引入] → [卖点1] → [证明动作] → [卖点2] → [CTA]
-├ 转化链路：兴趣点（第 N 秒）→ 信任点（第 N 秒）→ 行动点（第 N 秒）
-├ 商品卡一致性：仅在用户提供详情/SKU 证据时核对；否则写“未核验”
-└ 复刻风险评估：
-   ├─ ✅ 可复用：结构/话术/镜头语言
-   ├─ ⚠️ 谨慎复用：需授权素材/真人出镜/品牌专属
-   └─ ❌ 不可复用：版权内容/虚假宣传/平台违规
-
-内容力：[0-10] 前 3 秒钩子强度
-转化点：[0-10] 推动商品卡点击的结构设计（不是实际转化率）
-```
-
-对标差距至少覆盖：前 3 秒、商品首次露出、利益点数量与顺序、证明动作、信任点、CTA、评论反馈和复刻成本。每个结论必须指向目标视频时间戳与至少一条对标证据。
-
-不得根据公开互动或视频内容推断销量、GMV、佣金、商品点击率和成交转化率。
-
-### commerce-adapt：强制读取商品事实卡
-
-`adapt` 在 commerce 模式下，**必须先读取或构建 ProductFactCard**，不能直接用通用文案公式：
-
-```
-ProductFactCard（adapt 的前置输入）：
-├─ 商品名称（必填）
-├─ 商品链接（可选，仅记录，不自动抓取）
-├─ 商品事实（3-5 条原子事实，每条有来源）
-├─ SKU（名称 / 价格 / 库存状态；拿不到就留空并列入待核验）
-├─ 目标人群（年龄段/性别/需求场景）
-├─ 用户痛点（3 条，按强度排序）
-├─ 产品卖点（3-5 条，有详情页证据）
-├─ 用户买点（3 条 — 为什么用户会下单）
-├─ 证明动作（可拍摄的演示/对比/实验）
-├─ 可用文案（已核验的事实 → 可直接写的句子）
-├─ 禁用表达（功效承诺/绝对化用语/价格误导/未授权声称）
-├─ 价格与活动条件（含资料确认时间）
-├─ 资质与授权状态
-└─ 待核验项（页面打不开/矛盾信息/缺少证据的点）
-```
-
-**commerce-adapt 的铁律**（在现有 adapt 铁律基础上追加）：
-- 文案只能引用 ProductFactCard 中**已核验**的事实
-- 没有证据的功效、数量、价格、赠品和效果 → **必须标成 `⚠️ 待核验`**，不得写成确定性文案
-- 每个卖点必须能回指到：用户上传的详情页截图/资质文件/品牌资料/用户确认信息
-- 价格、库存、赠品、活动期限必须标记资料确认时间
-- ProductFactCard 证据不足时停止并列出需要补充的材料，不生成确定性脚本
-
-### commerce-adapt 的输出格式
-
-```markdown
-## 标题候选（3 个，每个标注命中哪个标题公式 + 用了哪个商品利益点）
-  1. 「[文案]」 — 公式 N + 利益点「XXX」+ 改了 XX
-  2. 「[文案]」 — 公式 N + 利益点「XXX」+ 改了 XX
-  3. 「[文案]」 — 公式 N + 利益点「XXX」+ 改了 XX
-
-## 口播脚本（15s / 30s / 60s 三档）
-  15s：「[口播全文]」— 只打 1 个核心利益点 + CTA
-  30s：「[口播全文]」— 痛点 → 1 个利益点 + 证明 + CTA
-  60s：「[口播全文]」— 痛点 → 2-3 个利益点 + 证明动作 + 价格/赠品 + CTA
-
-## 分镜提示（3-5 镜）
-  镜1：[时间] [画面描述] [口播对应句] [商品露出方式]
-  镜2：...
-  ...
-
-## CTA 候选（2 个）
-  1. 「[文案]」— 限时/限量/评论互动
-  2. 「[文案]」— 引导主页/直播间/商品卡
-
-## 风险标注
-### ⚠️ 待核验
-- [列出所有未核实的事实；没有则写“无”]
-### 🚫 禁用表达
-- [列出 ProductFactCard 标记的禁用项；没有则写“无”]
-价格确认时间：[时间戳]
-```
-
-落盘 JSON 前必须运行 `build_commerce_package.py`。脚本返回 `invalid` 时修复报告或补证据，不得交付旧 JSON；成功包契约版本为 `2.0.0`。
-
-### commerce 的输出位置
-
-commerce 模式跑完，落盘到：
-
-```
-./output/reports/
-  commerce-diagnostic-{YYYYMMDD-HHMM}.md # 带货账号三层诊断 + 对标差距
-  commerce-review-{YYYYMMDD-HHMM}.md     # 视频链接/本地视频拆解；诊断型请求含对标差距
-  commerce-adapt-{YYYYMMDD-HHMM}.md      # 带货文案+分镜+风险标注
-  product-fact-{YYYYMMDD-HHMM}.md        # 商品事实卡
-```
-
-### commerce 的铁律
-1. **不编商品事实**：用户没有上传证据就不能猜；材料内部矛盾时先列冲突，不生成文案
-2. **每个卖点可溯源**：必须能回指到用户上传材料的文件名 + 页码/截图/行号
-3. **禁用表达前置**：文案生成前先列出哪些话不能说（功效承诺/绝对化/价格误导）
-4. **价格有时效**：价格、库存、赠品、活动期限必须标记资料确认时间
-5. **合规不是可选项**：带货文案必须标注风险项，禁止把"待核验"写成确定性表达
+不提供：在线商品页解析、选品、趋势监控、GMV/佣金推断。视频链接与商品链接分开处理；只有商品链接时请用户上传详情页、SKU、价格活动和资质截图。
 
 ---
 
@@ -365,7 +218,7 @@ commerce 模式跑完，落盘到：
 
 工具：
 - 小红书 `xiaohongshu_app_v2_search_notes`
-- 抖音先按「数据源确认」里的抖音搜索规则问用户用官方 CLI 还是 TikHub；CLI 走 `douyin-open-cli search video`（见「抖音官方 CLI（douyin-open-cli）」小节）。TikHub 优先 `douyin_billboard_fetch_hot_account_search_list --cursor 0` 找账号；再用 `douyin_search_fetch_challenge_search_v2` → `douyin_app_v3_fetch_hashtag_video_list` 反查作者；`douyin_search_fetch_video_search_v2` 只做补充且必须加超时
+- 抖音官方 CLI 的搜索已下线，抖音搜索走 TikHub（先征得同意）或请用户直接给对标链接。TikHub 优先 `douyin_billboard_fetch_hot_account_search_list --cursor 0` 找账号；再用 `douyin_search_fetch_challenge_search_v2` → `douyin_app_v3_fetch_hashtag_video_list` 反查作者；`douyin_search_fetch_video_search_v2` 只做补充且必须加超时
 - 快手 `kuaishou_app_search_video_v2`
 - 视频号 `wechat_channels_v2_fetch_search_channel_videos`
 
@@ -716,7 +569,9 @@ tikhub douyin douyin_search_fetch_video_search_v2 \
 - 视频搜索挂了但账号搜索可用：L2 仍可完成
 - 用户给的是短链：先解析 `sec_uid` / `aweme_id`，再用主页信息提关键词
 
-#### 抖音官方 CLI（douyin-open-cli，实测 2026-12-04，v1.0.6）
+#### 抖音官方 CLI（douyin-open-cli，v1.0.6）
+
+> **2026-12-04 晚复测**：`search video`、`search users`、`video get`、`comment list` 全部返回 `err_no=28001056 该能力API已下线`（自己的作品也一样），`video text` 只能查自己的视频。现在只剩 `video list` 和自己作品的 `video text` 可用，CLI 只用于诊断用户自己的抖音号。下表其余行保留作字段参考，调用前先确认是否恢复。
 
 用户选了官方 CLI 时用这套。只调下面的读命令，**不加 `--yes`、不调 `video upload/publish`、`comment create/reply`、`avatar` 等写命令**。
 
@@ -730,16 +585,17 @@ tikhub douyin douyin_search_fetch_video_search_v2 \
 |---|---|---|
 | 关键词搜视频（find Step 3） | `douyin-open-cli search video --keyword <词> --count 10 --sort-type 1 --publish-time 180` | `data.data.video_list[]`：`item_id`、`title`、`nickname`、`cover`、`create_time`、`duration`（毫秒）、`statistics.digg_count`（**只有点赞**）、`high_quality_text`（文稿，10 条里 9 条有）、`link`。翻页用返回的 `cursor` + 首页 `search_id`。`sort-type`：0 综合 1 最多赞 2 最新；`publish-time`：0/1/7/180 天 |
 | 作品详情（任意公开作品） | `douyin-open-cli video get --video-id <aweme_id>` | `VideoInfo.<id>.ItemInfo.StatisticsInfo`：`DiggCountI64` / `CommentCountI64` / `ShareCountI64` / `CollectCount`；`BaseInfo.Desc`、`CreateTime`、`OpenUserId`；`VideoInfo.Cover.UrlList`（封面可直接喂 analyze_image.py）；`RelatedUserInfo` 里有作者 `Nickname` / `UniqueId` / `Signature`。**没有播放量、没有视频文件地址** |
-| 文稿 | `douyin-open-cli video text --video-id <aweme_id>` | `high_quality_text`（字幕 + 画面描述）。搜索结果里已有就不重复调；返回 `item_id not available` 时退回下载视频 + 转写 |
-| 评论 | `douyin-open-cli comment list --video-id <aweme_id> --page-size 50` | 结果在 `data.http_responses[0].body.data`：`total`、`comments[]`（`text`、`digg_count`、`create_time`、`user.nickname`）。**不按热度排序**，要 Top 评论得多翻几页自己按 `digg_count` 排 |
+| 文稿（只限自己的作品） | `douyin-open-cli video text --video-id <aweme_id>` | `high_quality_text`（字幕 + 画面描述）。搜索结果里已有就不重复调；返回 `item_id not available` 时退回下载视频 + 转写 |
+| 评论 | `douyin-open-cli comment list --video-id <aweme_id> --page-size 50` | 结果在 `data.http_responses[0].body.data`：`total`、`comments[]`（`text`、`digg_count`、`create_time`、`user.nickname`）。**不按热度排序**：用返回的 `cursor` 作为下一页 `--page-token`，翻到 `has_more=0` 再按 `digg_count` 排。`total` 含回复，一级评论条数会比它少 |
 | 自己账号的作品（诊断用户自己的号） | `douyin-open-cli video list --count 30` | `data.data.AwemeList[].ItemInfo`：`BaseInfo.ItemTitle` / `Desc` / `CreateTime`、`StatisticsInfo`（赞/评/转/藏）、封面。翻页：返回的 `Cursor` 作为下一次 `--max-time`，`HasMore` 判断是否继续。只能列扫码授权的那个号 |
 | 搜账号 | `douyin-open-cli search users --keyword <词> --count 5` | `result[]`：`nickname`、`uid`、`follower_count`、`following_count`、`signature`。`uid` 和作品上的 `OpenUserId` 是两套 ID，按昵称会撞名 |
 
 **CLI 做不到的**（缺了就明说，问用户要不要对这几条单独走 TikHub / 给本地文件）：
+- 搜视频、搜账号、看别人的作品详情和文稿、任何作品的评论（接口已下线）
 - 视频文件和播放地址 → crack 要看画面时没法下载视频
 - 指定账号的作品列表（只能列自己的号：`video list`）、按主页链接或 `sec_uid` 查人
 - 播放量、完播率、涨粉
-- 热榜（用 `search video --publish-time 1 --sort-type 1` 近似）
+- 热榜
 
 **输入是链接时**：`iesdouyin.com/share/video/<id>`、`douyin.com/video/<id>` 直接取数字 ID；`v.douyin.com` 短链先跟随跳转拿 Location，再从路径取 ID。
 
@@ -802,15 +658,15 @@ tikhub kuaishou kuaishou_app_search_video_v2 --keyword Cursor --page 1
      ⑤ 你直接给我 N 个对标链接 / 截图，我跳过搜索从 crack 开始
      （也可以直接说"以后都用 X"，我记住不再问）
      ```
-   - **抖音数据单独问一次**：任务要搜抖音（find Step 3 关键词搜、找同类对标视频）或诊断用户自己的抖音号时，先和用户确认用哪个，答一次就记住：
+   - **诊断用户自己的抖音号时单独问一次**，答一次就记住：
      ```
-     这次要搜抖音，两个选择：
+     诊断你自己的抖音号，两个选择：
      A. 抖音官方 CLI（douyin-open-cli）：免费，要用你自己的抖音扫码授权（一次给全部默认权限，含发布/评论写权限，我只调读接口），授权约 1 天过期要重扫。
-        能拿到：视频搜索结果 + 文稿 + 点赞数、作品详情（赞/评/转/藏）、评论、用户搜索（粉丝数），以及你自己号的全部作品和互动数（可直接做自己账号的诊断）。
-        拿不到：播放量、视频文件、别人账号的作品列表。
-     B. TikHub：付费按次计费，字段全（含视频文件、账号作品列表），不用你的账号。
+        能拿到：你自己号的全部作品、赞/评/转/藏和文稿。
+        拿不到：播放量、视频文件、评论、搜对标（这些要 TikHub 或你给链接/文件）。
+     B. TikHub：付费按次计费，字段全（含视频文件、评论、搜索），不用你的账号。
      ```
-     用户选 A 时按「抖音官方 CLI（douyin-open-cli）」小节执行；诊断的是用户自己的抖音号时，账号作品直接用 `video list` 拉。CLI 拿不到的东西（视频文件、别人账号的作品列表）缺什么说什么，再问要不要对这几条单独用 TikHub 或让用户给本地文件
+     用户选 A 时按「抖音官方 CLI（douyin-open-cli）」小节执行，账号作品用 `video list` 拉。搜抖音（找对标、拆别人的作品、拉评论）CLI 已做不到，直接走上面的数据源优先级，不再把 CLI 当选项
    - 涉及花钱（TikHub 按调用计费）必须先征得用户同意再用
    - 用户已表达过明确偏好（"没有 key"“别用我账号”“以后都用 X"）→ 不再重复问，直接走对应路径
    - 用户给了本地视频 / 截图 / 自己上传的材料时不需要任何数据源 → 不问
